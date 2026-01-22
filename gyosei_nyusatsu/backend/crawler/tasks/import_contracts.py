@@ -114,31 +114,26 @@ def _ensure_bid_type(conn: connection, code: str) -> str:
         return bid_type_id
 
 
-def _ensure_company(conn: connection, corporate_number: str | None, name: str) -> str:
+def _ensure_company(conn: connection, corporate_number: str, name: str) -> str:
     """企業が存在しなければ作成し、IDを返す。
 
     Args:
         conn: データベース接続。
-        corporate_number: 法人番号（Noneの場合あり）。
+        corporate_number: 法人番号。
         name: 企業名。
 
     Returns:
         企業のUUID。
     """
-    # 法人番号が空の場合はNoneとして扱う
-    if corporate_number is not None and corporate_number.strip() == "":
-        corporate_number = None
-
     cur: cursor
     with conn.cursor() as cur:
-        if corporate_number:
-            cur.execute(
-                "SELECT id FROM companies WHERE corporate_number = %s",
-                (corporate_number,)
-            )
-            row: tuple[Any, ...] | None = cur.fetchone()
-            if row:
-                return str(row[0])
+        cur.execute(
+            "SELECT id FROM companies WHERE corporate_number = %s",
+            (corporate_number,)
+        )
+        row: tuple[Any, ...] | None = cur.fetchone()
+        if row:
+            return str(row[0])
 
         # 新規作成
         company_id: str = str(uuid.uuid4())
@@ -216,12 +211,11 @@ def import_records(records: list[dict[str, Any]]) -> dict[str, int]:
             bid_type_id: str = bid_type_cache[bid_type_code]
 
             # 企業
-            corporate_number: str | None = record.get("corporationNo")
+            corporate_number: str = record["corporationNo"]
             company_name: str = record["tradeNameKanji"]
-            cache_key: str = corporate_number if corporate_number else f"name:{company_name}"
-            if cache_key not in company_cache:
-                company_cache[cache_key] = _ensure_company(conn, corporate_number, company_name)
-            company_id: str = company_cache[cache_key]
+            if corporate_number not in company_cache:
+                company_cache[corporate_number] = _ensure_company(conn, corporate_number, company_name)
+            company_id: str = company_cache[corporate_number]
 
             # 契約日・年度
             contract_date: date = datetime.strptime(record["successfulBidDate"], "%Y-%m-%d").date()

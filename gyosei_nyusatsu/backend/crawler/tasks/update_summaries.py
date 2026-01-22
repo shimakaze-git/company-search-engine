@@ -2,7 +2,7 @@
 update_summaries.py - 集計テーブル更新タスク
 
 contractsテーブルのデータを集計し、ministry_company_summariesテーブルを更新する。
-サンキーダイアグラム表示用に「年度×府省×企業」の合計金額・契約件数を事前計算する。
+サンキーダイアグラム表示用に「年度×月×府省×企業」の合計金額・契約件数を事前計算する。
 
 処理フロー: Step 3
 import_contracts.pyでデータ投入後に実行される。
@@ -23,6 +23,7 @@ def update_summaries(fiscal_year: int | None = None) -> dict[str, int]:
     """集計テーブルを更新する。
 
     対象年度のサマリーを削除し、contractsテーブルから再集計してINSERTする。
+    年度×月×府省×企業の単位で集計する。
 
     Args:
         fiscal_year: 更新対象年度。Noneの場合は全年度を対象とする。
@@ -45,15 +46,16 @@ def update_summaries(fiscal_year: int | None = None) -> dict[str, int]:
             else:
                 cur.execute("DELETE FROM ministry_company_summaries")
 
-            # 集計してINSERT
+            # 集計してINSERT（月別）
             if fiscal_year:
                 cur.execute(
                     """
                     INSERT INTO ministry_company_summaries
-                    (id, fiscal_year, ministry_id, company_id, total_amount, contract_count, updated_at)
+                    (id, fiscal_year, month, ministry_id, company_id, total_amount, contract_count, updated_at)
                     SELECT
                         gen_random_uuid(),
                         fiscal_year,
+                        EXTRACT(MONTH FROM contract_date)::smallint,
                         ministry_id,
                         company_id,
                         SUM(amount),
@@ -61,7 +63,7 @@ def update_summaries(fiscal_year: int | None = None) -> dict[str, int]:
                         %s
                     FROM contracts
                     WHERE fiscal_year = %s
-                    GROUP BY fiscal_year, ministry_id, company_id
+                    GROUP BY fiscal_year, EXTRACT(MONTH FROM contract_date), ministry_id, company_id
                     """,
                     (datetime.now(), fiscal_year)
                 )
@@ -69,17 +71,18 @@ def update_summaries(fiscal_year: int | None = None) -> dict[str, int]:
                 cur.execute(
                     """
                     INSERT INTO ministry_company_summaries
-                    (id, fiscal_year, ministry_id, company_id, total_amount, contract_count, updated_at)
+                    (id, fiscal_year, month, ministry_id, company_id, total_amount, contract_count, updated_at)
                     SELECT
                         gen_random_uuid(),
                         fiscal_year,
+                        EXTRACT(MONTH FROM contract_date)::smallint,
                         ministry_id,
                         company_id,
                         SUM(amount),
                         COUNT(*),
                         %s
                     FROM contracts
-                    GROUP BY fiscal_year, ministry_id, company_id
+                    GROUP BY fiscal_year, EXTRACT(MONTH FROM contract_date), ministry_id, company_id
                     """,
                     (datetime.now(),)
                 )

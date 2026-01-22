@@ -180,6 +180,7 @@ GET /api/ministries
 crawler/
 ├── main.py               # エントリポイント（CLI）
 ├── tasks/
+│   ├── seed_masters.py       # マスターデータ（府省・入札方式）投入
 │   ├── fetch_data.py         # 調達ポータルからJSON取得
 │   ├── import_contracts.py   # JSONパース → DB投入
 │   ├── fetch_company_info.py # 法人番号API → 企業情報更新
@@ -187,14 +188,23 @@ crawler/
 ├── clients/
 │   ├── procurement_portal.py     # 調達ポータルHTTPクライアント
 │   └── corporate_number_api.py   # 法人番号APIクライアント
+├── data/
+│   └── seeds/
+│       ├── ministries.json   # 府省マスタ（52件）
+│       └── bid_types.json    # 入札方式マスタ（16件）
 ├── db.py                 # DB接続・SQL実行
 └── config.py             # 設定（環境変数読み込み）
+```
+
+**処理フロー（初期セットアップ）**
+```
+1. seed_masters      : 府省・入札方式のマスターデータ投入（初回のみ）
 ```
 
 **処理フロー（日次バッチ）**
 ```
 1. fetch_data        : 調達ポータルからJSONダウンロード
-2. import_contracts  : JSONパース → contracts, companies, ministries へINSERT
+2. import_contracts  : JSONパース → contracts, companies へINSERT
 3. fetch_company_info: 新規企業の法人番号API呼び出し → companies更新
 4. update_summaries  : ministry_company_summaries を再計算
 5. crawl_logs        : 実行結果を記録
@@ -207,13 +217,17 @@ crawler/
 
 **実行方法**
 ```bash
+# 初期セットアップ（マスターデータ投入）
+python main.py seed-masters
+
 # 日次バッチ全体
 python main.py run-daily
 
 # 個別タスク
-python main.py fetch-full 2025
-python main.py fetch-yesterday
-python main.py import-data data/full_2025.json
+python main.py fetch-fiscal 2025       # 年度データ取得（4月〜翌3月）
+python main.py fetch-monthly 2025 4    # 月次データ取得
+python main.py fetch-yesterday         # 前日差分取得
+python main.py import-data data/fiscal_2025.json
 python main.py update-summary
 ```
 

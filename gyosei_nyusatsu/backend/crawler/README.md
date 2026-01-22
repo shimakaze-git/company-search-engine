@@ -12,13 +12,39 @@ crawler/
 ├── clients/
 │   └── procurement_portal.py   # 調達ポータルAPIクライアント
 ├── tasks/
+│   ├── seed_masters.py         # マスターデータ投入
 │   ├── fetch_data.py           # Step1: データ取得
 │   ├── import_contracts.py     # Step2: DBインポート
 │   └── update_summaries.py     # Step3: 集計テーブル更新
-└── data/                   # 取得したJSONファイルの保存先
+├── data/
+│   ├── seeds/
+│   │   ├── ministries.json     # 府省マスタ（52件）
+│   │   └── bid_types.json      # 入札方式マスタ（16件）
+│   └── (取得したJSONファイル)
 ```
 
 ## 処理フロー
+
+### 初期セットアップ (seed-masters)
+
+```
++------------------------------------------------------------------+
+|                    マスターデータ投入                             |
+|                      (初回のみ実行)                               |
++------------------------------------------------------------------+
+                              |
+                              v
++------------------------------------------------------------------+
+|  seed_masters.py                                                 |
+|  ---------------                                                 |
+|  JSONファイルからマスターデータをDBに投入                        |
+|                                                                  |
+|  - data/seeds/ministries.json → ministries テーブル（52件）     |
+|  - data/seeds/bid_types.json  → bid_types テーブル（16件）      |
+|                                                                  |
+|  ※既存データがあれば名前を更新（UPSERT）                         |
++------------------------------------------------------------------+
+```
 
 ### 日次バッチ (run-daily)
 
@@ -42,8 +68,8 @@ crawler/
 |  ---------------------------                                     |
 |  JSONをパースし、DBに投入                                         |
 |                                                                  |
-|  - 府省マスタ (ministries) を自動作成                            |
-|  - 入札方式マスタ (bid_types) を自動作成                         |
+|  - 府省マスタ (ministries) を参照                                |
+|  - 入札方式マスタ (bid_types) を参照                             |
 |  - 企業マスタ (companies) を自動作成                             |
 |  - 契約データ (contracts) を登録（重複スキップ）                 |
 +------------------------------------------------------------------+
@@ -95,15 +121,10 @@ crawler/
 +------------------------------------------------------------------+
 ```
 
-## セットアップ
+## 依存パッケージ
 
 ```bash
-# 依存パッケージインストール
 uv sync
-
-# .env作成
-cp .env.example .env
-# .envを編集してDB接続情報を設定
 ```
 
 ## コマンド一覧
@@ -111,6 +132,10 @@ cp .env.example .env
 ```bash
 # ヘルプ表示
 uv run python main.py --help
+
+# --- マスターデータ投入（初回のみ） ---
+# 府省・入札方式マスタをDBに投入
+uv run python main.py seed-masters
 
 # --- データ取得 ---
 # 指定年月のデータを取得
@@ -141,6 +166,22 @@ uv run python main.py update-summary --year 2025
 uv run python main.py run-daily
 
 # 初期データ投入（2023〜2025年度）
+uv run python main.py init-data --start 2023 --end 2025
+```
+
+## 初回セットアップ手順
+
+```bash
+# 1. 依存パッケージインストール
+uv sync
+
+# 2. .env作成・編集
+cp .env.example .env
+
+# 3. マスターデータ投入（必須）
+uv run python main.py seed-masters
+
+# 4. 初期データ投入
 uv run python main.py init-data --start 2023 --end 2025
 ```
 

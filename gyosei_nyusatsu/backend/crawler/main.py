@@ -5,6 +5,7 @@ crawlerの各タスクを実行するためのコマンドラインインター�
 typerを使用してサブコマンドを提供する。
 
 コマンド一覧:
+- seed-masters: マスターデータ（府省・入札方式）を投入
 - fetch-monthly: 指定年月のデータを取得
 - fetch-fiscal: 指定年度のデータを取得（4月〜翌3月）
 - fetch-diff: 指定日の差分データを取得
@@ -31,6 +32,7 @@ from tasks.fetch_data import (
     fetch_and_save_yesterday,
 )
 from tasks.import_contracts import import_json, import_records
+from tasks.seed_masters import seed_all, seed_bid_types, seed_ministries
 from tasks.update_summaries import update_summaries, update_summaries_for_recent_years
 
 app = typer.Typer(help="gyosei_nyusatsu データクローラー")
@@ -70,6 +72,16 @@ def log_crawl_failure(crawl_id: str, error_message: str) -> None:
         WHERE id = %s
         """,
         (datetime.now(), "failed", error_message, crawl_id)
+    )
+
+
+@app.command()
+def seed_masters():
+    """マスターデータ（府省・入札方式）を投入"""
+    result = seed_all()
+    typer.echo(
+        f"完了: 府省(新規={result['ministries']['inserted']}, 更新={result['ministries']['updated']}), "
+        f"入札方式(新規={result['bid_types']['inserted']}, 更新={result['bid_types']['updated']})"
     )
 
 

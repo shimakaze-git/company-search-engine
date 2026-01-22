@@ -76,7 +76,7 @@ def fetch_year_data(year: int, timeout: float = 300.0) -> list[dict[str, Any]]:
             all_records.extend(records)
             print(f"  {year}/{month:02d}: {len(records)}件")
         except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
+            if e.response.status_code in (400, 404):
                 print(f"  {year}/{month:02d}: データなし（スキップ）")
             else:
                 raise
@@ -104,7 +104,7 @@ def fetch_fiscal_year_data(fiscal_year: int, timeout: float = 300.0) -> list[dic
             all_records.extend(records)
             print(f"  {fiscal_year}/{month:02d}: {len(records)}件")
         except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
+            if e.response.status_code in (400, 404):
                 print(f"  {fiscal_year}/{month:02d}: データなし（スキップ）")
             else:
                 raise
@@ -117,7 +117,7 @@ def fetch_fiscal_year_data(fiscal_year: int, timeout: float = 300.0) -> list[dic
             all_records.extend(records)
             print(f"  {next_year}/{month:02d}: {len(records)}件")
         except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
+            if e.response.status_code in (400, 404):
                 print(f"  {next_year}/{month:02d}: データなし（スキップ）")
             else:
                 raise

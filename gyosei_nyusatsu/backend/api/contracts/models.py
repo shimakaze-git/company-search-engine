@@ -117,6 +117,7 @@ class MinistryCompanySummary(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     fiscal_year = models.SmallIntegerField("年度")
+    month = models.SmallIntegerField("月")
     ministry = models.ForeignKey(
         Ministry,
         on_delete=models.CASCADE,
@@ -138,19 +139,19 @@ class MinistryCompanySummary(models.Model):
         verbose_name = "府省企業集計"
         verbose_name_plural = "府省企業集計"
         indexes = [
-            models.Index(fields=["fiscal_year", "ministry"]),
-            models.Index(fields=["fiscal_year", "company"]),
-            models.Index(fields=["fiscal_year", "-total_amount"]),
+            models.Index(fields=["fiscal_year", "month", "ministry"]),
+            models.Index(fields=["fiscal_year", "month", "company"]),
+            models.Index(fields=["fiscal_year", "month", "-total_amount"]),
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=["fiscal_year", "ministry", "company"],
-                name="unique_fiscal_ministry_company",
+                fields=["fiscal_year", "month", "ministry", "company"],
+                name="unique_fiscal_month_ministry_company",
             )
         ]
 
     def __str__(self):
-        return f"{self.fiscal_year} {self.ministry} -> {self.company}"
+        return f"{self.fiscal_year}/{self.month:02d} {self.ministry} -> {self.company}"
 
 
 class CrawlLog(models.Model):
