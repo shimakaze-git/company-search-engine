@@ -130,3 +130,6 @@ dmypy.json
 
 # output file
 data.csv
+
+diff_*.json
+fiscal_*.json

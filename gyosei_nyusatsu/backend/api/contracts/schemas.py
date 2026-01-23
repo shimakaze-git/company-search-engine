@@ -222,3 +222,208 @@ class StatsResponseSchema(Schema):
     total_companies: int
     total_ministries: int
     available_years: list[YearSchema]
+
+
+# ========== Company Ranking Schemas ==========
+
+
+class CompanyRankingItemSchema(Schema):
+    """企業ランキング項目."""
+
+    rank: int
+    company_id: UUID
+    company_name: str
+    corporate_number: str
+    total_amount: int
+    contract_count: int
+
+
+class CompanyRankingResponseSchema(Schema):
+    """企業ランキングレスポンス."""
+
+    year: int
+    results: list[CompanyRankingItemSchema]
+
+
+# ========== Company Sankey Schemas ==========
+
+
+class CompanySankeyResponseSchema(Schema):
+    """企業別サンキーダイアグラムレスポンス."""
+
+    company_id: UUID
+    company_name: str
+    year: int
+    month: Optional[int] = None
+    nodes: list[SankeyNodeSchema]
+    links: list[SankeyLinkSchema]
+
+
+# ========== Ministry Detail Schemas ==========
+
+
+class MinistryDetailSchema(Schema):
+    """省庁詳細レスポンス."""
+
+    id: UUID
+    code: str
+    name: str
+    parent_id: Optional[UUID] = None
+    total_contracts: int = 0
+    total_amount: int = 0
+
+
+class MinistrySankeyResponseSchema(Schema):
+    """省庁別サンキーダイアグラムレスポンス."""
+
+    ministry_id: UUID
+    ministry_name: str
+    year: int
+    month: Optional[int] = None
+    bid_type_id: Optional[UUID] = None
+    nodes: list[SankeyNodeSchema]
+    links: list[SankeyLinkSchema]
+
+
+class BidTypeStatsSchema(Schema):
+    """入札方式別統計."""
+
+    bid_type_id: UUID
+    bid_type_name: str
+    contract_count: int
+    total_amount: int
+    percentage: float  # 金額ベースの割合
+
+
+class MinistryStatsResponseSchema(Schema):
+    """省庁統計レスポンス."""
+
+    ministry_id: UUID
+    ministry_name: str
+    year: int
+    month: Optional[int] = None
+    total_contracts: int
+    total_amount: int
+    bid_type_stats: list[BidTypeStatsSchema]
+
+
+# ========== Bid Type Analysis Schemas ==========
+
+
+class BidTypeOverviewSchema(Schema):
+    """入札方式概要."""
+
+    bid_type_id: UUID
+    bid_type_name: str
+    contract_count: int
+    total_amount: int
+    percentage: float  # 金額ベースの割合
+
+
+class BidTypeAnalysisResponseSchema(Schema):
+    """入札方式分析レスポンス."""
+
+    year: int
+    total_contracts: int
+    total_amount: int
+    bid_types: list[BidTypeOverviewSchema]
+
+
+class MinistryBidTypeRankingItemSchema(Schema):
+    """省庁別入札方式ランキング項目."""
+
+    rank: int
+    ministry_id: UUID
+    ministry_name: str
+    contract_count: int
+    total_amount: int
+    percentage: float  # その省庁における該当入札方式の割合
+
+
+class MinistryBidTypeRankingResponseSchema(Schema):
+    """省庁別入札方式ランキングレスポンス."""
+
+    year: int
+    bid_type_id: UUID
+    bid_type_name: str
+    results: list[MinistryBidTypeRankingItemSchema]
+
+
+class CompanyBidTypeRankingItemSchema(Schema):
+    """企業別入札方式ランキング項目."""
+
+    rank: int
+    company_id: UUID
+    company_name: str
+    corporate_number: str
+    contract_count: int
+    total_amount: int
+
+
+class CompanyBidTypeRankingResponseSchema(Schema):
+    """企業別入札方式ランキングレスポンス."""
+
+    year: int
+    bid_type_id: UUID
+    bid_type_name: str
+    results: list[CompanyBidTypeRankingItemSchema]
+
+
+class BidTypeSankeyResponseSchema(Schema):
+    """入札方式サンキーダイアグラムレスポンス."""
+
+    year: int
+    bid_type_id: Optional[UUID] = None
+    bid_type_name: Optional[str] = None
+    nodes: list[SankeyNodeSchema]
+    links: list[SankeyLinkSchema]
+
+
+class BidTypeTotalAnalysisResponseSchema(Schema):
+    """入札方式全年度累計分析レスポンス."""
+
+    total_contracts: int
+    total_amount: int
+    bid_types: list[BidTypeOverviewSchema]
+
+
+class CompanyBidTypeTotalRankingResponseSchema(Schema):
+    """企業別入札方式ランキングレスポンス（全年度累計）."""
+
+    bid_type_id: UUID
+    bid_type_name: str
+    results: list[CompanyBidTypeRankingItemSchema]
+
+
+class MinistryBidTypeTotalRankingResponseSchema(Schema):
+    """省庁別入札方式ランキングレスポンス（全年度累計）."""
+
+    bid_type_id: UUID
+    bid_type_name: str
+    results: list[MinistryBidTypeRankingItemSchema]
+
+
+# ========== Company List Schemas ==========
+
+
+class CompanyListItemSchema(Schema):
+    """企業一覧項目."""
+
+    rank: int
+    company_id: UUID
+    company_name: str
+    corporate_number: str
+    total_amount: int
+    contract_count: int
+
+
+class CompanyListPaginatedResponseSchema(Schema):
+    """企業一覧レスポンス（ページネーション付き）."""
+
+    year: Optional[int] = None
+    sort_by: str
+    count: int
+    page: int
+    page_size: int
+    total_pages: int
+    results: list[CompanyListItemSchema]
