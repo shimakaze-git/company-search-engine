@@ -163,12 +163,12 @@ export default function HierarchicalSankeyDiagram({
         const sourceNode = d.source as SNode;
         const targetNode = d.target as SNode;
 
-        // Show tooltip
+        // Show tooltip (above cursor, centered)
         const tooltip = d3.select("#hierarchical-sankey-tooltip");
         tooltip
           .style("opacity", 1)
-          .style("left", `${event.pageX + 10}px`)
-          .style("top", `${event.pageY - 10}px`)
+          .style("left", `${event.clientX}px`)
+          .style("top", `${event.clientY - 10}px`)
           .html(
             `<div class="font-bold text-gray-900">${sourceNode.name} → ${targetNode.name}</div>
              <div class="text-lg text-gray-900">${formatAmount(d.value)}</div>`
@@ -228,11 +228,12 @@ export default function HierarchicalSankeyDiagram({
               ? "子機関"
               : "下部機関";
 
+        // Show tooltip (above cursor, centered)
         const tooltip = d3.select("#hierarchical-sankey-tooltip");
         tooltip
           .style("opacity", 1)
-          .style("left", `${event.pageX + 10}px`)
-          .style("top", `${event.pageY - 10}px`)
+          .style("left", `${event.clientX}px`)
+          .style("top", `${event.clientY - 10}px`)
           .html(
             `<div class="font-bold text-gray-900">${d.name}</div>
              <div class="text-sm text-gray-600">${levelLabel}</div>
@@ -275,7 +276,8 @@ export default function HierarchicalSankeyDiagram({
       <svg ref={svgRef} className="w-full" />
       <div
         id="hierarchical-sankey-tooltip"
-        className="absolute pointer-events-none bg-white px-3 py-2 rounded-lg shadow-lg border border-gray-200 opacity-0 transition-opacity z-50 text-gray-900"
+        className="fixed pointer-events-none bg-white px-3 py-2 rounded-lg shadow-lg border border-gray-200 opacity-0 transition-opacity z-50 text-gray-900"
+        style={{ transform: "translate(-50%, -100%)" }}
       />
       {/* Legend */}
       <div className="absolute top-4 right-4 bg-white rounded-lg p-3 text-sm border border-gray-200 shadow-md">

@@ -85,33 +85,33 @@ def _ensure_ministry(conn: connection, code: str) -> str:
         return ministry_id
 
 
-def _ensure_bid_type(conn: connection, code: str) -> str:
-    """入札方式が存在しなければ作成し、IDを返す。
+def _ensure_bid_type(conn: connection, code: str) -> tuple[str, bool]:
+    """入札方式が存在しなければ作成し、IDとis_revenueを返す。
 
     Args:
         conn: データベース接続。
         code: 入札方式コード。
 
     Returns:
-        入札方式のUUID。
+        入札方式のUUIDとis_revenueフラグのタプル。
     """
     cur: cursor
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT id FROM bid_types WHERE code = %s",
+            "SELECT id, is_revenue FROM bid_types WHERE code = %s",
             (code,)
         )
         row: tuple[Any, ...] | None = cur.fetchone()
         if row:
-            return str(row[0])
+            return str(row[0]), bool(row[1])
 
-        # 新規作成（名前は後でマスタデータで更新）
+        # 新規作成（名前は後でマスタデータで更新、is_revenueはデフォルトFalse）
         bid_type_id: str = str(uuid.uuid4())
         cur.execute(
-            "INSERT INTO bid_types (id, code, name) VALUES (%s, %s, %s)",
-            (bid_type_id, code, f"入札方式_{code}")
+            "INSERT INTO bid_types (id, code, name, is_revenue) VALUES (%s, %s, %s, %s)",
+            (bid_type_id, code, f"入札方式_{code}", False)
         )
-        return bid_type_id
+        return bid_type_id, False
 
 
 def _ensure_company(conn: connection, corporate_number: str, name: str) -> str:
@@ -185,7 +185,7 @@ def import_records(records: list[dict[str, Any]]) -> dict[str, int]:
     with get_connection() as conn:
         # キャッシュ用辞書
         ministry_cache: dict[str, str] = {}
-        bid_type_cache: dict[str, str] = {}
+        bid_type_cache: dict[str, tuple[str, bool]] = {}  # (id, is_revenue)
         company_cache: dict[str, str] = {}
 
         idx: int
@@ -208,7 +208,9 @@ def import_records(records: list[dict[str, Any]]) -> dict[str, int]:
             bid_type_code: str = record["biddingMethodCd"]
             if bid_type_code not in bid_type_cache:
                 bid_type_cache[bid_type_code] = _ensure_bid_type(conn, bid_type_code)
-            bid_type_id: str = bid_type_cache[bid_type_code]
+            bid_type_id: str
+            is_revenue: bool
+            bid_type_id, is_revenue = bid_type_cache[bid_type_code]
 
             # 企業
             corporate_number: str = record["corporationNo"]
@@ -231,8 +233,8 @@ def import_records(records: list[dict[str, Any]]) -> dict[str, int]:
                 cur.execute(
                     """
                     INSERT INTO contracts
-                    (id, source_id, ministry_id, company_id, bid_type_id, title, amount, contract_date, fiscal_year, created_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    (id, source_id, ministry_id, company_id, bid_type_id, title, amount, contract_date, fiscal_year, is_revenue, created_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """,
                     (
                         contract_id,
@@ -244,6 +246,7 @@ def import_records(records: list[dict[str, Any]]) -> dict[str, int]:
                         amount,
                         contract_date,
                         fiscal_year,
+                        is_revenue,
                         datetime.now(),
                     )
                 )

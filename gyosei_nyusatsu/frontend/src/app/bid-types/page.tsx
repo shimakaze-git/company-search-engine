@@ -43,44 +43,75 @@ interface BidTypeInfo {
 }
 
 const bidTypeDescriptions: Record<string, BidTypeInfo> = {
+  // ========== 一般競争入札 ==========
   "一般競争入札（税込）": {
-    shortDesc: "最も公平性が高い入札方式。広く参加者を募る",
-    fullDesc: "国や地方公共団体が契約を締結する際、広く一般に入札参加の機会を与え、最も有利な条件を提示した者と契約する方式。参加資格を満たせば誰でも入札に参加でき、競争原理により公正な価格形成が期待できる。公共調達の原則的な契約方式。",
+    shortDesc: "誰でも参加OK。最も公平な方式",
+    fullDesc: "「うちも手を挙げたい！」という会社なら誰でも参加できる、最もオープンな入札方式です。\n\n【仕組み】\n条件を満たせばどの会社でも参加でき、一番安い価格を出した会社が仕事を取れます。\n\n【メリット】\n・多くの会社が競争するので、税金の無駄遣いを防ぎやすい\n・特定の会社だけが有利になりにくい\n\n【こんな時に使う】\n道路工事、備品購入、システム開発など、多くの公共事業で基本となる方式です。",
   },
   "一般競争入札（税抜）": {
-    shortDesc: "最も公平性が高い入札方式。広く参加者を募る",
-    fullDesc: "国や地方公共団体が契約を締結する際、広く一般に入札参加の機会を与え、最も有利な条件を提示した者と契約する方式。参加資格を満たせば誰でも入札に参加でき、競争原理により公正な価格形成が期待できる。公共調達の原則的な契約方式。",
+    shortDesc: "誰でも参加OK。最も公平な方式",
+    fullDesc: "「うちも手を挙げたい！」という会社なら誰でも参加できる、最もオープンな入札方式です。\n\n【仕組み】\n条件を満たせばどの会社でも参加でき、一番安い価格を出した会社が仕事を取れます。\n\n【メリット】\n・多くの会社が競争するので、税金の無駄遣いを防ぎやすい\n・特定の会社だけが有利になりにくい\n\n【こんな時に使う】\n道路工事、備品購入、システム開発など、多くの公共事業で基本となる方式です。",
   },
+  "一般競争入札・最高価格（税込）": {
+    shortDesc: "国が「売る」側の入札。企業がお金を払う",
+    fullDesc: "他の入札方式とは逆で、国が「売る」側になる入札です。企業や個人が買い手となり、一番高い値段をつけた人が買えます。\n\n【仕組み】\n国が売りたいもの（土地、建物、不用品など）に対して、買いたい人が価格を提示。最高額を出した人が購入できます。\n\n【こんな時に使う】\n・国有地や建物の売却\n・国有財産の貸し出し（賃貸借）\n・不用品の売り払い\n\n【このサイトでの見方】\n⚠️ 他の入札方式は「国の支出（税金の使い道）」ですが、この方式は「国の収入（売上）」です。金額の意味が逆になる点にご注意ください。",
+  },
+  "一般競争入札・最高価格（税抜）": {
+    shortDesc: "国が「売る」側の入札。企業がお金を払う",
+    fullDesc: "他の入札方式とは逆で、国が「売る」側になる入札です。企業や個人が買い手となり、一番高い値段をつけた人が買えます。\n\n【仕組み】\n国が売りたいもの（土地、建物、不用品など）に対して、買いたい人が価格を提示。最高額を出した人が購入できます。\n\n【こんな時に使う】\n・国有地や建物の売却\n・国有財産の貸し出し（賃貸借）\n・不用品の売り払い\n\n【このサイトでの見方】\n⚠️ 他の入札方式は「国の支出（税金の使い道）」ですが、この方式は「国の収入（売上）」です。金額の意味が逆になる点にご注意ください。",
+  },
+
+  // ========== 指名競争入札 ==========
   "指名競争入札（税込）": {
-    shortDesc: "発注者が指名した業者のみが参加する入札",
-    fullDesc: "発注者が信用・技術などを考慮し、特定の資格を有する者を指名して競争させる方式。一般競争に比べて参加者が限定されるため、信頼できる業者と契約しやすいが、競争性は低下する。契約金額や契約の性質によって使い分けられる。",
+    shortDesc: "役所が選んだ会社だけで競争",
+    fullDesc: "役所が「この会社なら信頼できる」と判断した会社だけを選んで、その中で競争させる方式です。\n\n【仕組み】\n役所があらかじめ数社を指名し、その会社だけが入札に参加できます。\n\n【メリット】\n・実績のある会社に絞れるので、質の悪い業者を避けやすい\n・手続きが比較的早い\n\n【注意点】\n参加できる会社が限られるため、「なぜその会社を選んだの？」という疑問が生まれやすく、一般競争入札より公平性は低くなります。",
   },
   "指名競争入札（税抜）": {
-    shortDesc: "発注者が指名した業者のみが参加する入札",
-    fullDesc: "発注者が信用・技術などを考慮し、特定の資格を有する者を指名して競争させる方式。一般競争に比べて参加者が限定されるため、信頼できる業者と契約しやすいが、競争性は低下する。契約金額や契約の性質によって使い分けられる。",
+    shortDesc: "役所が選んだ会社だけで競争",
+    fullDesc: "役所が「この会社なら信頼できる」と判断した会社だけを選んで、その中で競争させる方式です。\n\n【仕組み】\n役所があらかじめ数社を指名し、その会社だけが入札に参加できます。\n\n【メリット】\n・実績のある会社に絞れるので、質の悪い業者を避けやすい\n・手続きが比較的早い\n\n【注意点】\n参加できる会社が限られるため、「なぜその会社を選んだの？」という疑問が生まれやすく、一般競争入札より公平性は低くなります。",
   },
+  "指名競争入札・最高価格（税込）": {
+    shortDesc: "指名された会社間で、最高額を競う",
+    fullDesc: "指名された会社の中で、一番高い価格を提示した会社が落札する方式です。国が「売る」側になります。\n\n【仕組み】\n役所が指名した会社だけが参加し、その中で最高額を出した会社が購入・契約できます。\n\n【こんな時に使う】\n・国有財産の売却で、信頼できる買い手に限定したい場合\n・特定の条件を満たす会社のみに売りたい場合\n\n【このサイトでの見方】\n⚠️ この方式は「国の収入（売上）」です。他の入札方式（国の支出）とは金額の意味が逆になります。",
+  },
+  "指名競争入札・最高価格（税抜）": {
+    shortDesc: "指名された会社間で、最高額を競う",
+    fullDesc: "指名された会社の中で、一番高い価格を提示した会社が落札する方式です。国が「売る」側になります。\n\n【仕組み】\n役所が指名した会社だけが参加し、その中で最高額を出した会社が購入・契約できます。\n\n【こんな時に使う】\n・国有財産の売却で、信頼できる買い手に限定したい場合\n・特定の条件を満たす会社のみに売りたい場合\n\n【このサイトでの見方】\n⚠️ この方式は「国の収入（売上）」です。他の入札方式（国の支出）とは金額の意味が逆になります。",
+  },
+
+  // ========== 随意契約 ==========
   "随意契約（特定業者を選定）": {
-    shortDesc: "競争入札なしで特定の業者と直接契約",
-    fullDesc: "競争入札によらず、発注者が任意に特定の相手方を選定して契約する方式。緊急性が高い場合、競争に付すことが不利な場合、契約の性質上競争を許さない場合などに限って認められる。公平性・透明性の観点から、適用には厳格な要件がある。",
+    shortDesc: "競争なしで特定の1社と直接契約",
+    fullDesc: "入札（競争）をせずに、役所が「この会社にお願いしたい」と決めて直接契約する方式です。\n\n【仕組み】\n競争なしで特定の1社と契約します。本来は例外的な方法です。\n\n【使える場面（法律で限定）】\n・災害など緊急時で競争している時間がない\n・その会社しか作れない特殊な製品\n・少額の契約（例：160万円以下の物品購入）\n\n【注意点】\n競争がないため価格が高くなりやすく、特定の会社との癒着が疑われやすい方式です。本当に随意契約が必要だったのか、チェックが重要です。",
   },
   "随意契約（公募、掲示により業者を選定）": {
-    shortDesc: "公募により応募者から業者を選定する随意契約",
-    fullDesc: "随意契約の一種だが、公募や掲示によって広く参加者を募り、その中から契約相手を選定する方式。企画競争（プロポーザル）方式などが該当する。価格だけでなく技術力や提案内容を総合的に評価できるため、複雑な案件に適している。",
+    shortDesc: "応募を募って、提案内容で選ぶ",
+    fullDesc: "「こんな仕事があります」と広く募集をかけ、応募してきた会社の中から提案内容を見て選ぶ方式です。\n\n【仕組み】\n価格だけでなく、「どんなやり方で仕事をするか」という提案内容も評価して決めます。\n\n【メリット】\n・安いだけでなく、質の高い提案を選べる\n・広告やイベントなど、創造性が求められる仕事に向いている\n\n【こんな時に使う】\nコンサルティング、広報事業、調査研究など、「いくらでやるか」より「どうやるか」が大事な仕事で使われます。",
   },
+  "不落随意契約（税込）": {
+    shortDesc: "入札が不成立で、交渉に切り替え",
+    fullDesc: "入札を行ったけれど落札者が決まらなかった（不落）場合に、入札参加者と直接交渉して契約する方式です。\n\n【仕組み】\n入札したが、予定価格を下回る（または上回る）応札がなく不成立になった後、入札参加者と交渉して契約を結びます。\n\n【こんな時に発生】\n・全ての応札が予定価格オーバーだった\n・参加者がいなかった（不調）\n・条件が厳しすぎて誰も応札しなかった\n\n【注意点】\n本来は競争入札が原則なので、「なぜ入札が不成立になったのか」「交渉の結果は妥当か」の検証が必要です。",
+  },
+  "不落随意契約（税抜）": {
+    shortDesc: "入札が不成立で、交渉に切り替え",
+    fullDesc: "入札を行ったけれど落札者が決まらなかった（不落）場合に、入札参加者と直接交渉して契約する方式です。\n\n【仕組み】\n入札したが、予定価格を下回る（または上回る）応札がなく不成立になった後、入札参加者と交渉して契約を結びます。\n\n【こんな時に発生】\n・全ての応札が予定価格オーバーだった\n・参加者がいなかった（不調）\n・条件が厳しすぎて誰も応札しなかった\n\n【注意点】\n本来は競争入札が原則なので、「なぜ入札が不成立になったのか」「交渉の結果は妥当か」の検証が必要です。",
+  },
+
+  // ========== 公募・企画競争 ==========
   "公募": {
-    shortDesc: "広く公募により参加者を募る方式",
-    fullDesc: "広く一般に参加の機会を公開し、応募者の中から最適な契約相手を選定する方式。企画提案の内容、技術力、実績などを総合的に評価する。価格のみで決まる競争入札とは異なり、質の高いサービスや創造的な提案を求める場合に用いられる。",
+    shortDesc: "広く募集して、価格以外も評価",
+    fullDesc: "「この仕事をやりたい会社は応募してください」と広く呼びかけ、応募者の中からベストな会社を選ぶ方式です。\n\n【仕組み】\n価格だけでなく、会社の実績や技術力、提案内容なども総合的に評価します。\n\n【メリット】\n・単純に「安ければいい」ではなく、質も重視できる\n・一般競争入札より柔軟に評価できる\n\n【こんな時に使う】\n企画・デザイン、システム設計、研究調査など、専門性や創造性が必要な仕事に向いています。",
   },
   "企画競争・公募": {
-    shortDesc: "企画提案の内容で業者を選定する方式",
-    fullDesc: "複数の事業者から企画提案を受け、価格だけでなく技術力や創造性、実現可能性などを総合的に評価して契約相手を決定する方式（プロポーザル方式）。コンサルティングや設計業務など、単純な価格競争にそぐわない案件に適している。",
+    shortDesc: "アイデアやプランで競う方式",
+    fullDesc: "複数の会社に「こんなふうにやります」という企画書を出してもらい、一番良い提案をした会社と契約する方式です。「プロポーザル方式」とも呼ばれます。\n\n【仕組み】\n価格だけでなく、アイデアの良さ、実現できそうか、会社の実績などを点数化して評価します。\n\n【メリット】\n・「安かろう悪かろう」を避けられる\n・革新的なアイデアを取り入れやすい\n\n【こんな時に使う】\n建築設計、システム開発、広告制作、コンサルティングなど、「どうやるか」が重要な仕事で多く使われます。",
   },
 };
 
 // デフォルトの説明（マッチしない場合用）
 const defaultBidTypeInfo: BidTypeInfo = {
-  shortDesc: "政府調達における入札・契約方式の一つ",
-  fullDesc: "公共調達において用いられる入札・契約方式です。詳細は調達ポータルや各省庁の調達情報をご確認ください。",
+  shortDesc: "国や自治体が業者を選ぶ方式の一つ",
+  fullDesc: "国や地方自治体が、仕事を依頼する会社を選ぶときの方式です。\n\n税金を使って行う公共事業では、どの会社に仕事を頼むかを公平に決めるルールがあります。この入札方式もその一つです。\n\n詳しい内容は、調達ポータル（政府の公式サイト）や各省庁の調達情報をご確認ください。",
 };
 
 // 入札方式名から説明を取得
@@ -95,12 +126,27 @@ function getBidTypeInfo(bidTypeName: string): BidTypeInfo {
       return value;
     }
   }
-  // 特定のキーワードで判定
+  // 特定のキーワードで判定（順序が重要：より具体的な条件を先に）
+
+  // 一般競争入札
+  if (bidTypeName.includes("一般競争") && bidTypeName.includes("最高価格")) {
+    return bidTypeDescriptions["一般競争入札・最高価格（税込）"];
+  }
   if (bidTypeName.includes("一般競争")) {
     return bidTypeDescriptions["一般競争入札（税込）"];
   }
+
+  // 指名競争入札
+  if (bidTypeName.includes("指名競争") && bidTypeName.includes("最高価格")) {
+    return bidTypeDescriptions["指名競争入札・最高価格（税込）"];
+  }
   if (bidTypeName.includes("指名競争")) {
     return bidTypeDescriptions["指名競争入札（税込）"];
+  }
+
+  // 随意契約
+  if (bidTypeName.includes("不落随意契約") || bidTypeName.includes("不落随契")) {
+    return bidTypeDescriptions["不落随意契約（税込）"];
   }
   if (bidTypeName.includes("随意契約") && bidTypeName.includes("特定")) {
     return bidTypeDescriptions["随意契約（特定業者を選定）"];
@@ -108,42 +154,71 @@ function getBidTypeInfo(bidTypeName: string): BidTypeInfo {
   if (bidTypeName.includes("随意契約") && (bidTypeName.includes("公募") || bidTypeName.includes("掲示"))) {
     return bidTypeDescriptions["随意契約（公募、掲示により業者を選定）"];
   }
+
+  // 公募・企画競争
   if (bidTypeName.includes("企画競争") || bidTypeName.includes("プロポーザル")) {
     return bidTypeDescriptions["企画競争・公募"];
   }
   if (bidTypeName.includes("公募")) {
     return bidTypeDescriptions["公募"];
   }
+
   return defaultBidTypeInfo;
 }
 
 // 入札方式の色分け（公平性に基づく）
 function getBidTypeColor(bidTypeName: string): string {
+  // 最高価格（国の収入）は紫で区別
+  if (bidTypeName.includes("最高価格")) {
+    return "bg-purple-500";
+  }
+  // 一般競争入札（最も公平）
   if (bidTypeName.includes("一般競争")) {
     return "bg-green-500";
-  } else if (bidTypeName.includes("指名競争")) {
-    return "bg-yellow-500";
-  } else if (bidTypeName.includes("公募")) {
-    return "bg-blue-500";
-  } else if (bidTypeName.includes("随意契約") && bidTypeName.includes("特定業者")) {
-    return "bg-red-500";
-  } else {
-    return "bg-gray-500";
   }
+  // 指名競争入札
+  if (bidTypeName.includes("指名競争")) {
+    return "bg-yellow-500";
+  }
+  // 公募・企画競争
+  if (bidTypeName.includes("公募") || bidTypeName.includes("企画競争")) {
+    return "bg-blue-500";
+  }
+  // 不落随意契約
+  if (bidTypeName.includes("不落随意契約") || bidTypeName.includes("不落随契")) {
+    return "bg-orange-500";
+  }
+  // 随意契約（特定業者）- 最も要注意
+  if (bidTypeName.includes("随意契約") && bidTypeName.includes("特定")) {
+    return "bg-red-500";
+  }
+  // その他の随意契約
+  if (bidTypeName.includes("随意契約")) {
+    return "bg-red-400";
+  }
+  return "bg-gray-500";
 }
 
 function getBidTypeBgColor(bidTypeName: string): string {
+  if (bidTypeName.includes("最高価格")) {
+    return "bg-purple-100";
+  }
   if (bidTypeName.includes("一般競争")) {
     return "bg-green-100";
-  } else if (bidTypeName.includes("指名競争")) {
-    return "bg-yellow-100";
-  } else if (bidTypeName.includes("公募")) {
-    return "bg-blue-100";
-  } else if (bidTypeName.includes("随意契約") && bidTypeName.includes("特定業者")) {
-    return "bg-red-100";
-  } else {
-    return "bg-gray-100";
   }
+  if (bidTypeName.includes("指名競争")) {
+    return "bg-yellow-100";
+  }
+  if (bidTypeName.includes("公募") || bidTypeName.includes("企画競争")) {
+    return "bg-blue-100";
+  }
+  if (bidTypeName.includes("不落随意契約") || bidTypeName.includes("不落随契")) {
+    return "bg-orange-100";
+  }
+  if (bidTypeName.includes("随意契約")) {
+    return "bg-red-100";
+  }
+  return "bg-gray-100";
 }
 
 export default function BidTypeAnalysisPage() {
@@ -454,7 +529,7 @@ export default function BidTypeAnalysisPage() {
 
               {/* 凡例 */}
               <div className="mt-4 pt-4 border-t border-gray-200">
-                <div className="text-xs text-gray-500 mb-2">凡例（公平性の目安）</div>
+                <div className="text-xs text-gray-500 mb-2">凡例（色の意味）</div>
                 <div className="flex flex-wrap gap-3 text-xs">
                   <div className="flex items-center gap-1">
                     <div className="w-3 h-3 bg-green-500 rounded" />
@@ -462,19 +537,23 @@ export default function BidTypeAnalysisPage() {
                   </div>
                   <div className="flex items-center gap-1">
                     <div className="w-3 h-3 bg-blue-500 rounded" />
-                    <span className="text-gray-700">公募型</span>
+                    <span className="text-gray-700">公募・企画競争</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <div className="w-3 h-3 bg-yellow-500 rounded" />
                     <span className="text-gray-700">指名競争入札</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 bg-red-500 rounded" />
-                    <span className="text-gray-700">随意契約（特定業者）</span>
+                    <div className="w-3 h-3 bg-orange-500 rounded" />
+                    <span className="text-gray-700">不落随意契約</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 bg-gray-500 rounded" />
-                    <span className="text-gray-700">その他</span>
+                    <div className="w-3 h-3 bg-red-500 rounded" />
+                    <span className="text-gray-700">随意契約</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <div className="w-3 h-3 bg-purple-500 rounded" />
+                    <span className="text-gray-700">最高価格（国の収入）</span>
                   </div>
                 </div>
               </div>
@@ -695,7 +774,7 @@ export default function BidTypeAnalysisPage() {
 
               {/* 凡例 */}
               <div className="mt-4 pt-4 border-t border-gray-200">
-                <div className="text-xs text-gray-500 mb-2">凡例（公平性の目安）</div>
+                <div className="text-xs text-gray-500 mb-2">凡例（色の意味）</div>
                 <div className="flex flex-wrap gap-3 text-xs">
                   <div className="flex items-center gap-1">
                     <div className="w-3 h-3 bg-green-500 rounded" />
@@ -703,19 +782,23 @@ export default function BidTypeAnalysisPage() {
                   </div>
                   <div className="flex items-center gap-1">
                     <div className="w-3 h-3 bg-blue-500 rounded" />
-                    <span className="text-gray-700">公募型</span>
+                    <span className="text-gray-700">公募・企画競争</span>
                   </div>
                   <div className="flex items-center gap-1">
                     <div className="w-3 h-3 bg-yellow-500 rounded" />
                     <span className="text-gray-700">指名競争入札</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 bg-red-500 rounded" />
-                    <span className="text-gray-700">随意契約（特定業者）</span>
+                    <div className="w-3 h-3 bg-orange-500 rounded" />
+                    <span className="text-gray-700">不落随意契約</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <div className="w-3 h-3 bg-gray-500 rounded" />
-                    <span className="text-gray-700">その他</span>
+                    <div className="w-3 h-3 bg-red-500 rounded" />
+                    <span className="text-gray-700">随意契約</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <div className="w-3 h-3 bg-purple-500 rounded" />
+                    <span className="text-gray-700">最高価格（国の収入）</span>
                   </div>
                 </div>
               </div>
@@ -920,20 +1003,14 @@ export default function BidTypeAnalysisPage() {
                   ×
                 </button>
               </div>
-              <div className="space-y-3">
-                <div>
-                  <div className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
-                    概要
-                  </div>
-                  <p className="text-sm text-gray-700">
+              <div className="space-y-4">
+                <div className="bg-blue-50 rounded-lg p-3">
+                  <p className="text-sm text-blue-800 font-medium">
                     {modalBidType.info.shortDesc}
                   </p>
                 </div>
                 <div>
-                  <div className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1">
-                    詳細説明
-                  </div>
-                  <p className="text-sm text-gray-700 leading-relaxed">
+                  <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
                     {modalBidType.info.fullDesc}
                   </p>
                 </div>

@@ -61,8 +61,15 @@ class CompanyDetailSchema(Schema):
     name: str
     address: Optional[str] = None
     capital: Optional[int] = None
+    # 全契約
     total_contracts: int = 0
     total_amount: int = 0
+    # 売上（国の支出 = 企業の収入）
+    revenue_contracts: int = 0
+    revenue_amount: int = 0
+    # 支出（国の収入 = 企業の支出、最高価格入札など）
+    expense_contracts: int = 0
+    expense_amount: int = 0
 
 
 # ========== Contract Schemas ==========
@@ -103,6 +110,7 @@ class ContractSchema(Schema):
     expected_price: Optional[int] = None
     contract_date: date
     fiscal_year: int
+    is_revenue: bool = False  # True: 国の収入（企業の支払い）
 
 
 # ========== Sankey Schemas ==========
@@ -126,6 +134,9 @@ class SankeyLinkSchema(Schema):
 
 class SankeyResponseSchema(Schema):
     """サンキーダイアグラムレスポンス."""
+
+    nodes: list[SankeyNodeSchema]
+    links: list[SankeyLinkSchema]
 
 
 # 階層サンキー用スキーマ
@@ -253,7 +264,7 @@ class CompanySankeyResponseSchema(Schema):
 
     company_id: UUID
     company_name: str
-    year: int
+    year: Optional[int] = None
     month: Optional[int] = None
     nodes: list[SankeyNodeSchema]
     links: list[SankeyLinkSchema]
@@ -427,3 +438,30 @@ class CompanyListPaginatedResponseSchema(Schema):
     page_size: int
     total_pages: int
     results: list[CompanyListItemSchema]
+
+
+# ========== Ministry List Schemas ==========
+
+
+class MinistryListItemSchema(Schema):
+    """省庁一覧項目."""
+
+    rank: int
+    ministry_id: UUID
+    ministry_name: str
+    ministry_code: str
+    parent_ministry_name: Optional[str] = None
+    total_amount: int
+    contract_count: int
+
+
+class MinistryListPaginatedResponseSchema(Schema):
+    """省庁一覧レスポンス（ページネーション付き）."""
+
+    year: Optional[int] = None
+    sort_by: str
+    count: int
+    page: int
+    page_size: int
+    total_pages: int
+    results: list[MinistryListItemSchema]

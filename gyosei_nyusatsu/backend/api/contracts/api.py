@@ -31,6 +31,7 @@ from .schemas import (
     MinistryBidTypeRankingResponseSchema,
     MinistryBidTypeTotalRankingResponseSchema,
     MinistryDetailSchema,
+    MinistryListPaginatedResponseSchema,
     MinistrySankeyResponseSchema,
     MinistryStatsResponseSchema,
     MinistryWithChildrenSchema,
@@ -79,13 +80,96 @@ def list_ministries(request):
     return result
 
 
+@router.get("/ministries/list/", response=MinistryListPaginatedResponseSchema)
+def list_ministries_with_stats(
+    request,
+    year: Optional[int] = Query(None, description="年度フィルタ（指定なしで全年度累計）"),
+    q: Optional[str] = Query(None, description="省庁名検索（部分一致）"),
+    sort_by: str = Query("amount", description="ソート項目: amount（発注額）, count（件数）"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=100),
+):
+    """省庁一覧を発注額または件数でソートして取得.
+
+    - year指定なし: 全年度累計
+    - year指定あり: その年度のみ
+    - q指定: 省庁名で部分一致検索
+    - 国の収入（最高価格入札など）は除外
+    """
+    # 国の支出のみを対象（is_revenue=False）
+    queryset = Contract.objects.filter(is_revenue=False)
+
+    if year:
+        queryset = queryset.filter(fiscal_year=year)
+
+    # 省庁名検索
+    if q:
+        matching_ministry_ids = Ministry.objects.filter(name__icontains=q).values_list("id", flat=True)
+        queryset = queryset.filter(ministry_id__in=matching_ministry_ids)
+
+    # ソート項目に応じて集計・ソート
+    if sort_by == "count":
+        order_field = "-contract_count"
+    else:
+        order_field = "-total_amount"
+
+    # 省庁ごとに集計
+    ministry_stats = (
+        queryset.values("ministry_id")
+        .annotate(
+            total_amount=Sum("amount"),
+            contract_count=Count("id"),
+        )
+        .order_by(order_field)
+    )
+
+    # ページネーション
+    total_count = ministry_stats.count()
+    total_pages = (total_count + page_size - 1) // page_size
+    offset = (page - 1) * page_size
+    paginated_stats = list(ministry_stats[offset : offset + page_size])
+
+    # 省庁情報を取得（親省庁も含む）
+    ministry_ids = [s["ministry_id"] for s in paginated_stats]
+    ministries = {m.id: m for m in Ministry.objects.filter(id__in=ministry_ids).select_related("parent")}
+
+    results = []
+    for rank, data in enumerate(paginated_stats, start=offset + 1):
+        ministry = ministries.get(data["ministry_id"])
+        if ministry:
+            results.append(
+                {
+                    "rank": rank,
+                    "ministry_id": ministry.id,
+                    "ministry_name": ministry.name,
+                    "ministry_code": ministry.code,
+                    "parent_ministry_name": ministry.parent.name if ministry.parent else None,
+                    "total_amount": data["total_amount"] or 0,
+                    "contract_count": data["contract_count"],
+                }
+            )
+
+    return {
+        "year": year,
+        "sort_by": sort_by,
+        "count": total_count,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+        "results": results,
+    }
+
+
 @router.get("/ministries/{ministry_id}/", response=MinistryDetailSchema)
 def get_ministry(request, ministry_id: UUID):
-    """省庁詳細を取得."""
+    """省庁詳細を取得.
+
+    国の収入（最高価格入札など）は集計から除外。
+    """
     ministry = get_object_or_404(Ministry, id=ministry_id)
 
-    # 集計情報を取得
-    stats = Contract.objects.filter(ministry=ministry).aggregate(
+    # 集計情報を取得（国の支出のみ）
+    stats = Contract.objects.filter(ministry=ministry, is_revenue=False).aggregate(
         total_contracts=Count("id"),
         total_amount=Sum("amount"),
     )
@@ -159,6 +243,7 @@ def list_ministry_contracts(
                 "expected_price": c.expected_price,
                 "contract_date": c.contract_date,
                 "fiscal_year": c.fiscal_year,
+                "is_revenue": c.is_revenue,
             }
             for c in contracts
         ],
@@ -363,8 +448,10 @@ def list_companies_with_stats(
     - year指定なし: 全年度累計
     - year指定あり: その年度のみ
     - q指定: 企業名で部分一致検索
+    - 国の収入（最高価格入札など）は除外
     """
-    queryset = Contract.objects.all()
+    # 国の支出のみを対象（is_revenue=False）
+    queryset = Contract.objects.filter(is_revenue=False)
 
     if year:
         queryset = queryset.filter(fiscal_year=year)
@@ -435,10 +522,11 @@ def get_company_ranking(
     """企業の受注額ランキングを取得.
 
     指定年度における企業の受注総額ランキングを返す。
+    国の収入（最高価格入札など）は除外。
     """
-    # 年度の契約データを企業ごとに集計
+    # 年度の契約データを企業ごとに集計（国の支出のみ）
     ranking_data = (
-        Contract.objects.filter(fiscal_year=year)
+        Contract.objects.filter(fiscal_year=year, is_revenue=False)
         .values("company_id")
         .annotate(
             total_amount=Sum("amount"),
@@ -474,13 +562,28 @@ def get_company_ranking(
 
 @router.get("/companies/{company_id}/", response=CompanyDetailSchema)
 def get_company(request, company_id: UUID):
-    """企業詳細を取得."""
+    """企業詳細を取得.
+
+    売上（国の支出）と支出（国の収入）を分けて返す。
+    """
     company = get_object_or_404(Company, id=company_id)
 
-    # 集計情報を取得
-    stats = Contract.objects.filter(company=company).aggregate(
+    # 全契約の集計
+    total_stats = Contract.objects.filter(company=company).aggregate(
         total_contracts=Count("id"),
         total_amount=Sum("amount"),
+    )
+
+    # 売上（国の支出 = 企業の収入、is_revenue=False）
+    revenue_stats = Contract.objects.filter(company=company, is_revenue=False).aggregate(
+        revenue_contracts=Count("id"),
+        revenue_amount=Sum("amount"),
+    )
+
+    # 支出（国の収入 = 企業の支出、is_revenue=True）
+    expense_stats = Contract.objects.filter(company=company, is_revenue=True).aggregate(
+        expense_contracts=Count("id"),
+        expense_amount=Sum("amount"),
     )
 
     return {
@@ -489,8 +592,12 @@ def get_company(request, company_id: UUID):
         "name": company.name,
         "address": company.address,
         "capital": company.capital,
-        "total_contracts": stats["total_contracts"] or 0,
-        "total_amount": stats["total_amount"] or 0,
+        "total_contracts": total_stats["total_contracts"] or 0,
+        "total_amount": total_stats["total_amount"] or 0,
+        "revenue_contracts": revenue_stats["revenue_contracts"] or 0,
+        "revenue_amount": revenue_stats["revenue_amount"] or 0,
+        "expense_contracts": expense_stats["expense_contracts"] or 0,
+        "expense_amount": expense_stats["expense_amount"] or 0,
     }
 
 
@@ -501,6 +608,7 @@ def list_company_contracts(
     year: Optional[int] = Query(None, description="年度フィルタ"),
     month: Optional[int] = Query(None, ge=1, le=12, description="月フィルタ"),
     ministry_id: Optional[UUID] = Query(None, description="省庁フィルタ"),
+    bid_type_id: Optional[UUID] = Query(None, description="入札方式フィルタ"),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
 ):
@@ -516,6 +624,9 @@ def list_company_contracts(
 
     if month:
         queryset = queryset.filter(contract_date__month=month)
+
+    if bid_type_id:
+        queryset = queryset.filter(bid_type_id=bid_type_id)
 
     if ministry_id:
         queryset = queryset.filter(ministry_id=ministry_id)
@@ -549,6 +660,7 @@ def list_company_contracts(
                 "expected_price": c.expected_price,
                 "contract_date": c.contract_date,
                 "fiscal_year": c.fiscal_year,
+                "is_revenue": c.is_revenue,
             }
             for c in contracts
         ],
@@ -559,7 +671,7 @@ def list_company_contracts(
 def get_company_sankey(
     request,
     company_id: UUID,
-    year: int = Query(..., description="年度（必須）"),
+    year: Optional[int] = Query(None, description="年度フィルタ（省略時は全年度）"),
     month: Optional[int] = Query(None, ge=1, le=12, description="月フィルタ"),
 ):
     """企業別サンキーダイアグラム用データを取得.
@@ -569,7 +681,10 @@ def get_company_sankey(
     company = get_object_or_404(Company, id=company_id)
 
     # 契約データを省庁ごとに集計
-    queryset = Contract.objects.filter(company=company, fiscal_year=year)
+    queryset = Contract.objects.filter(company=company)
+
+    if year:
+        queryset = queryset.filter(fiscal_year=year)
 
     if month:
         queryset = queryset.filter(contract_date__month=month)
@@ -628,6 +743,157 @@ def get_company_sankey(
         "nodes": nodes,
         "links": links,
     }
+
+
+@router.get(
+    "/companies/{company_id}/sankey/hierarchical/",
+    response=HierarchicalSankeyResponseSchema,
+)
+def get_company_hierarchical_sankey(
+    request,
+    company_id: UUID,
+    year: Optional[int] = Query(None, description="年度フィルタ（省略時は全年度）"),
+    month: Optional[int] = Query(None, ge=1, le=12, description="月フィルタ"),
+):
+    """企業別階層サンキーダイアグラム用データを取得.
+
+    指定企業がどの省庁（階層構造含む）から受注しているかを可視化するためのデータ。
+    省庁の親子関係を含む。
+    """
+    company = get_object_or_404(Company, id=company_id)
+
+    # 全省庁を取得（親子関係含む）
+    all_ministries = Ministry.objects.select_related("parent").all()
+    ministry_map: dict[UUID, Ministry] = {m.id: m for m in all_ministries}
+
+    # 省庁の階層レベルを計算
+    def get_ministry_level(ministry: Ministry) -> int:
+        level = 0
+        current = ministry
+        while current.parent_id:
+            level += 1
+            current = ministry_map.get(current.parent_id)
+            if not current:
+                break
+        return level
+
+    # 契約データを省庁ごとに集計（is_revenue=False: 国の支出のみ）
+    queryset = Contract.objects.filter(company=company, is_revenue=False)
+
+    if year:
+        queryset = queryset.filter(fiscal_year=year)
+
+    if month:
+        queryset = queryset.filter(contract_date__month=month)
+
+    ministry_amounts = list(
+        queryset.values("ministry_id")
+        .annotate(
+            total_amount=Sum("amount"),
+            contract_count=Count("id"),
+        )
+        .order_by("-total_amount")
+    )
+
+    # 関連する省庁IDを収集
+    related_ministry_ids: set[UUID] = {m["ministry_id"] for m in ministry_amounts}
+
+    # 関連省庁の親も全て含める
+    def add_parents(ministry_id: UUID) -> None:
+        ministry = ministry_map.get(ministry_id)
+        if ministry and ministry.parent_id:
+            related_ministry_ids.add(ministry.parent_id)
+            add_parents(ministry.parent_id)
+
+    for mid in list(related_ministry_ids):
+        add_parents(mid)
+
+    # 省庁の直接発注額マップ
+    ministry_direct_amounts: dict[UUID, int] = {
+        m["ministry_id"]: m["total_amount"] for m in ministry_amounts
+    }
+
+    # 子孫省庁の流出額合計を計算（再帰）
+    def get_descendants_outflow(ministry_id: UUID) -> int:
+        """子孫省庁の流出額合計を取得（自身は含まない）."""
+        total = 0
+        for m in all_ministries:
+            if m.parent_id == ministry_id and m.id in related_ministry_ids:
+                total += ministry_direct_amounts.get(m.id, 0)
+                total += get_descendants_outflow(m.id)
+        return total
+
+    # ノードを構築
+    nodes: list[HierarchicalSankeyNodeSchema] = []
+    node_ids: set[str] = set()
+
+    # 省庁ノード（階層順にソート）
+    sorted_ministries = sorted(
+        [m for m in all_ministries if m.id in related_ministry_ids],
+        key=lambda m: (get_ministry_level(m), m.code),
+    )
+
+    for ministry in sorted_ministries:
+        node_id = f"ministry-{ministry.id}"
+        if node_id not in node_ids:
+            parent_node_id = (
+                f"ministry-{ministry.parent_id}" if ministry.parent_id else None
+            )
+            nodes.append(
+                HierarchicalSankeyNodeSchema(
+                    id=node_id,
+                    name=ministry.name,
+                    type="ministry",
+                    level=get_ministry_level(ministry),
+                    parent_id=parent_node_id,
+                )
+            )
+            node_ids.add(node_id)
+
+    # 企業ノード（右側に1つ）
+    company_node_id = f"company-{company.id}"
+    nodes.append(
+        HierarchicalSankeyNodeSchema(
+            id=company_node_id,
+            name=company.name,
+            type="company",
+            level=99,
+            parent_id=None,
+        )
+    )
+    node_ids.add(company_node_id)
+
+    # リンクを構築
+    links: list[SankeyLinkSchema] = []
+
+    # 省庁間リンク（親 → 子）
+    for ministry in sorted_ministries:
+        if ministry.parent_id and ministry.parent_id in related_ministry_ids:
+            # 子省庁自身の直接発注額 + その子孫の発注額
+            child_total = ministry_direct_amounts.get(
+                ministry.id, 0
+            ) + get_descendants_outflow(ministry.id)
+            if child_total > 0:
+                links.append(
+                    SankeyLinkSchema(
+                        source=f"ministry-{ministry.parent_id}",
+                        target=f"ministry-{ministry.id}",
+                        value=child_total,
+                    )
+                )
+
+    # 省庁 → 企業リンク（直接発注がある省庁から）
+    for ministry_id, amount in ministry_direct_amounts.items():
+        if amount > 0:
+            links.append(
+                SankeyLinkSchema(
+                    source=f"ministry-{ministry_id}",
+                    target=company_node_id,
+                    value=amount,
+                )
+            )
+
+    return HierarchicalSankeyResponseSchema(nodes=nodes, links=links)
 
 
 @router.get("/companies/{company_id}/summary/", response=CompanySummaryResponseSchema)
@@ -747,16 +1013,22 @@ def get_company_summary(
 @router.get("/sankey/", response=SankeyResponseSchema)
 def get_sankey_data(
     request,
-    year: int = Query(..., description="年度（必須）"),
+    year: Optional[int] = Query(None, description="年度フィルタ（省略時は全年度）"),
     month: Optional[int] = Query(None, ge=1, le=12, description="月"),
     ministry_id: Optional[UUID] = Query(None, description="府省ID（ドリルダウン）"),
     limit: int = Query(50, ge=1, le=200, description="上位N社"),
     min_amount: Optional[int] = Query(None, description="最低金額フィルタ"),
 ):
-    """サンキーダイアグラム用データを取得."""
-    queryset = MinistryCompanySummary.objects.filter(fiscal_year=year).select_related(
+    """サンキーダイアグラム用データを取得.
+
+    国の収入（最高価格入札など）は除外。
+    """
+    queryset = MinistryCompanySummary.objects.filter(is_revenue=False).select_related(
         "ministry", "company"
     )
+
+    if year:
+        queryset = queryset.filter(fiscal_year=year)
 
     if month:
         queryset = queryset.filter(month=month)
@@ -767,12 +1039,12 @@ def get_sankey_data(
     if min_amount:
         queryset = queryset.filter(total_amount__gte=min_amount)
 
-    # 月が指定されていない場合は年度全体で集計
+    # 月が指定されていない場合は全体で集計
     if month:
         summaries = queryset.order_by("-total_amount")[:limit]
     else:
-        # 年度全体の集計（府省-企業ごとに合算）
-        summaries = (
+        # 全体の集計（府省-企業ごとに合算）
+        summaries = list(
             queryset.values("ministry_id", "company_id")
             .annotate(
                 total_amount=Sum("total_amount"),
@@ -871,7 +1143,7 @@ def get_sankey_data(
 @router.get("/sankey/hierarchical/", response=HierarchicalSankeyResponseSchema)
 def get_hierarchical_sankey_data(
     request,
-    year: int = Query(..., description="年度（必須）"),
+    year: Optional[int] = Query(None, description="年度フィルタ（省略時は全年度）"),
     limit: int = Query(50, ge=1, le=200, description="上位N社（企業）"),
     min_amount: Optional[int] = Query(None, description="最低金額フィルタ"),
 ):
@@ -899,10 +1171,14 @@ def get_hierarchical_sankey_data(
                 break
         return level
 
-    # 年度の契約データを集計（省庁-企業ペア）
+    # 契約データを集計（省庁-企業ペア）
+    # is_revenue=False: 国の支出（企業への発注）のみ
+    queryset = MinistryCompanySummary.objects.filter(is_revenue=False)
+    if year:
+        queryset = queryset.filter(fiscal_year=year)
+
     summaries = (
-        MinistryCompanySummary.objects.filter(fiscal_year=year)
-        .values("ministry_id", "company_id")
+        queryset.values("ministry_id", "company_id")
         .annotate(
             total_amount=Sum("total_amount"),
             contract_count=Sum("contract_count"),
@@ -997,28 +1273,30 @@ def get_hierarchical_sankey_data(
     # リンクを構築
     links: list[SankeyLinkSchema] = []
 
-    # 省庁間リンク（親 → 子）: 子省庁の企業への合計金額を親から子へ流す
-    ministry_outflow: dict[UUID, int] = {}  # 各省庁から企業への流出額
-
+    # 各省庁から企業への直接発注額（その省庁自身の契約のみ）
+    ministry_direct_outflow: dict[UUID, int] = {}
     for (ministry_id, company_id), amount in ministry_company_amounts.items():
         if company_id in top_company_ids:
-            ministry_outflow[ministry_id] = (
-                ministry_outflow.get(ministry_id, 0) + amount
+            ministry_direct_outflow[ministry_id] = (
+                ministry_direct_outflow.get(ministry_id, 0) + amount
             )
 
-    # 子省庁の金額を親省庁に積み上げ
-    def get_total_outflow(ministry_id: UUID) -> int:
-        """省庁とその子孫全ての流出額合計を取得."""
-        total = ministry_outflow.get(ministry_id, 0)
+    # 子孫省庁の流出額合計を計算（再帰）
+    def get_descendants_outflow(ministry_id: UUID) -> int:
+        """子孫省庁の流出額合計を取得（自身は含まない）."""
+        total = 0
         for m in all_ministries:
             if m.parent_id == ministry_id:
-                total += get_total_outflow(m.id)
+                # 子省庁自身の直接発注額 + その子孫の発注額
+                total += ministry_direct_outflow.get(m.id, 0)
+                total += get_descendants_outflow(m.id)
         return total
 
-    # 省庁間リンク（親 → 子）
+    # 省庁間リンク（親 → 子）: 子省庁とその子孫の企業への合計金額を流す
     for ministry in sorted_ministries:
         if ministry.parent_id and ministry.parent_id in related_ministry_ids:
-            child_total = get_total_outflow(ministry.id)
+            # 子省庁自身の直接発注額 + その子孫の発注額
+            child_total = ministry_direct_outflow.get(ministry.id, 0) + get_descendants_outflow(ministry.id)
             if child_total > 0:
                 links.append(
                     SankeyLinkSchema(
@@ -1028,25 +1306,19 @@ def get_hierarchical_sankey_data(
                     )
                 )
 
-    # 省庁 → 企業リンク（末端省庁のみ）
+    # 省庁 → 企業リンク（全ての省庁から直接発注があればリンク）
     for (ministry_id, company_id), amount in ministry_company_amounts.items():
         if company_id not in top_company_ids:
             continue
 
-        # 子省庁を持たない省庁（末端）のみ企業へリンク
-        has_children = any(
-            m.parent_id == ministry_id for m in all_ministries
-            if m.id in related_ministry_ids
-        )
-
-        if not has_children:
-            links.append(
-                SankeyLinkSchema(
-                    source=f"ministry-{ministry_id}",
-                    target=f"company-{company_id}",
-                    value=amount,
-                )
+        # その省庁が直接企業に発注しているならリンクを作成
+        links.append(
+            SankeyLinkSchema(
+                source=f"ministry-{ministry_id}",
+                target=f"company-{company_id}",
+                value=amount,
             )
+        )
 
     return HierarchicalSankeyResponseSchema(nodes=nodes, links=links)
 
@@ -1063,39 +1335,43 @@ def get_stats(
 
     - year指定なし: 全期間の統計
     - year指定あり: その年度の統計
+    - 国の収入（最高価格入札など）は除外
     """
+    # 国の支出のみを対象
+    base_queryset = Contract.objects.filter(is_revenue=False)
+
     if year:
         # 年度指定時
-        contract_stats = Contract.objects.filter(fiscal_year=year).aggregate(
+        contract_stats = base_queryset.filter(fiscal_year=year).aggregate(
             total_contracts=Count("id"),
             total_amount=Sum("amount"),
         )
         # その年度に契約がある企業数
         total_companies = (
-            Contract.objects.filter(fiscal_year=year)
+            base_queryset.filter(fiscal_year=year)
             .values("company_id")
             .distinct()
             .count()
         )
         # その年度に契約がある府省数
         total_ministries = (
-            Contract.objects.filter(fiscal_year=year)
+            base_queryset.filter(fiscal_year=year)
             .values("ministry_id")
             .distinct()
             .count()
         )
     else:
         # 全期間
-        contract_stats = Contract.objects.aggregate(
+        contract_stats = base_queryset.aggregate(
             total_contracts=Count("id"),
             total_amount=Sum("amount"),
         )
-        total_companies = Company.objects.count()
-        total_ministries = Ministry.objects.count()
+        total_companies = base_queryset.values("company_id").distinct().count()
+        total_ministries = base_queryset.values("ministry_id").distinct().count()
 
-    # 年度別統計（常に全年度分を返す）
+    # 年度別統計（常に全年度分を返す、国の支出のみ）
     year_stats = (
-        Contract.objects.values("fiscal_year")
+        base_queryset.values("fiscal_year")
         .annotate(
             contract_count=Count("id"),
             total_amount=Sum("amount"),
@@ -1152,6 +1428,7 @@ def get_bid_type_total_analysis(request):
     """入札方式別の全年度累計分析を取得.
 
     全年度における入札方式別の契約件数・金額・割合を返す。
+    0件の入札方式も含めて全て返す。
     """
     queryset = Contract.objects.all()
 
@@ -1169,27 +1446,36 @@ def get_bid_type_total_analysis(request):
             contract_count=Count("id"),
             total_amount=Sum("amount"),
         )
-        .order_by("-total_amount")
     )
 
-    # 入札方式情報を取得
-    bid_type_ids = [b["bid_type_id"] for b in bid_type_stats]
-    bid_types = {b.id: b for b in BidType.objects.filter(id__in=bid_type_ids)}
+    # 統計データを辞書化
+    stats_by_bid_type = {
+        data["bid_type_id"]: {
+            "contract_count": data["contract_count"],
+            "total_amount": data["total_amount"] or 0,
+        }
+        for data in bid_type_stats
+    }
+
+    # 全入札方式を取得（0件のものも含む）
+    all_bid_types = BidType.objects.all().order_by("name")
 
     bid_type_list = []
-    for data in bid_type_stats:
-        bid_type = bid_types.get(data["bid_type_id"])
-        if bid_type:
-            amount = data["total_amount"] or 0
-            bid_type_list.append(
-                {
-                    "bid_type_id": bid_type.id,
-                    "bid_type_name": bid_type.name,
-                    "contract_count": data["contract_count"],
-                    "total_amount": amount,
-                    "percentage": (amount / total_amount * 100) if total_amount > 0 else 0,
-                }
-            )
+    for bid_type in all_bid_types:
+        stats = stats_by_bid_type.get(bid_type.id, {"contract_count": 0, "total_amount": 0})
+        amount = stats["total_amount"]
+        bid_type_list.append(
+            {
+                "bid_type_id": bid_type.id,
+                "bid_type_name": bid_type.name,
+                "contract_count": stats["contract_count"],
+                "total_amount": amount,
+                "percentage": (amount / total_amount * 100) if total_amount > 0 else 0,
+            }
+        )
+
+    # 金額順でソート
+    bid_type_list.sort(key=lambda x: x["total_amount"], reverse=True)
 
     return {
         "total_contracts": total_stats["total_contracts"] or 0,
@@ -1206,6 +1492,7 @@ def get_bid_type_analysis(
     """入札方式別の全体分析を取得.
 
     指定年度における入札方式別の契約件数・金額・割合を返す。
+    0件の入札方式も含めて全て返す。
     """
     queryset = Contract.objects.filter(fiscal_year=year)
 
@@ -1223,27 +1510,36 @@ def get_bid_type_analysis(
             contract_count=Count("id"),
             total_amount=Sum("amount"),
         )
-        .order_by("-total_amount")
     )
 
-    # 入札方式情報を取得
-    bid_type_ids = [b["bid_type_id"] for b in bid_type_stats]
-    bid_types = {b.id: b for b in BidType.objects.filter(id__in=bid_type_ids)}
+    # 統計データを辞書化
+    stats_by_bid_type = {
+        data["bid_type_id"]: {
+            "contract_count": data["contract_count"],
+            "total_amount": data["total_amount"] or 0,
+        }
+        for data in bid_type_stats
+    }
+
+    # 全入札方式を取得（0件のものも含む）
+    all_bid_types = BidType.objects.all().order_by("name")
 
     bid_type_list = []
-    for data in bid_type_stats:
-        bid_type = bid_types.get(data["bid_type_id"])
-        if bid_type:
-            amount = data["total_amount"] or 0
-            bid_type_list.append(
-                {
-                    "bid_type_id": bid_type.id,
-                    "bid_type_name": bid_type.name,
-                    "contract_count": data["contract_count"],
-                    "total_amount": amount,
-                    "percentage": (amount / total_amount * 100) if total_amount > 0 else 0,
-                }
-            )
+    for bid_type in all_bid_types:
+        stats = stats_by_bid_type.get(bid_type.id, {"contract_count": 0, "total_amount": 0})
+        amount = stats["total_amount"]
+        bid_type_list.append(
+            {
+                "bid_type_id": bid_type.id,
+                "bid_type_name": bid_type.name,
+                "contract_count": stats["contract_count"],
+                "total_amount": amount,
+                "percentage": (amount / total_amount * 100) if total_amount > 0 else 0,
+            }
+        )
+
+    # 金額順でソート
+    bid_type_list.sort(key=lambda x: x["total_amount"], reverse=True)
 
     return {
         "year": year,
@@ -1601,6 +1897,7 @@ def list_bid_type_contracts(
                 "expected_price": c.expected_price,
                 "contract_date": c.contract_date,
                 "fiscal_year": c.fiscal_year,
+                "is_revenue": c.is_revenue,
             }
             for c in contracts
         ],

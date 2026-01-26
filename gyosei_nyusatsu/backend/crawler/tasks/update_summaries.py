@@ -46,12 +46,12 @@ def update_summaries(fiscal_year: int | None = None) -> dict[str, int]:
             else:
                 cur.execute("DELETE FROM ministry_company_summaries")
 
-            # 集計してINSERT（月別）
+            # 集計してINSERT（月別、is_revenueも考慮）
             if fiscal_year:
                 cur.execute(
                     """
                     INSERT INTO ministry_company_summaries
-                    (id, fiscal_year, month, ministry_id, company_id, total_amount, contract_count, updated_at)
+                    (id, fiscal_year, month, ministry_id, company_id, total_amount, contract_count, is_revenue, updated_at)
                     SELECT
                         gen_random_uuid(),
                         fiscal_year,
@@ -60,10 +60,11 @@ def update_summaries(fiscal_year: int | None = None) -> dict[str, int]:
                         company_id,
                         SUM(amount),
                         COUNT(*),
+                        is_revenue,
                         %s
                     FROM contracts
                     WHERE fiscal_year = %s
-                    GROUP BY fiscal_year, EXTRACT(MONTH FROM contract_date), ministry_id, company_id
+                    GROUP BY fiscal_year, EXTRACT(MONTH FROM contract_date), ministry_id, company_id, is_revenue
                     """,
                     (datetime.now(), fiscal_year)
                 )
@@ -71,7 +72,7 @@ def update_summaries(fiscal_year: int | None = None) -> dict[str, int]:
                 cur.execute(
                     """
                     INSERT INTO ministry_company_summaries
-                    (id, fiscal_year, month, ministry_id, company_id, total_amount, contract_count, updated_at)
+                    (id, fiscal_year, month, ministry_id, company_id, total_amount, contract_count, is_revenue, updated_at)
                     SELECT
                         gen_random_uuid(),
                         fiscal_year,
@@ -80,9 +81,10 @@ def update_summaries(fiscal_year: int | None = None) -> dict[str, int]:
                         company_id,
                         SUM(amount),
                         COUNT(*),
+                        is_revenue,
                         %s
                     FROM contracts
-                    GROUP BY fiscal_year, EXTRACT(MONTH FROM contract_date), ministry_id, company_id
+                    GROUP BY fiscal_year, EXTRACT(MONTH FROM contract_date), ministry_id, company_id, is_revenue
                     """,
                     (datetime.now(),)
                 )

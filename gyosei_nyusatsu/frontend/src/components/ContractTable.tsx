@@ -16,82 +16,64 @@ export default function ContractTable({
   onCompanyClick,
 }: ContractTableProps) {
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+    <div className="table-container">
+      <table className="table">
+        <thead>
           <tr>
-            <th
-              scope="col"
-              className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              契約日
-            </th>
-            <th
-              scope="col"
-              className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              発注機関
-            </th>
-            {showCompany && (
-              <th
-                scope="col"
-                className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-              >
-                受注企業
-              </th>
-            )}
-            <th
-              scope="col"
-              className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[300px]"
-            >
-              件名
-            </th>
-            <th
-              scope="col"
-              className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              入札方式
-            </th>
-            <th
-              scope="col"
-              className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider"
-            >
-              契約金額
-            </th>
+            <th>契約日</th>
+            <th>発注機関</th>
+            {showCompany && <th>受注企業</th>}
+            <th className="min-w-[300px]">件名</th>
+            <th>入札方式</th>
+            <th className="text-center">取引種別</th>
+            <th className="text-right">契約金額</th>
           </tr>
         </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
+        <tbody>
           {contracts.map((contract) => (
-            <tr key={contract.id} className="hover:bg-gray-50">
-              <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+            <tr key={contract.id}>
+              <td className="whitespace-nowrap font-medium text-slate-900">
                 {contract.contract_date}
               </td>
-              <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+              <td className="whitespace-nowrap">
                 {contract.ministry.name}
               </td>
               {showCompany && (
-                <td className="px-4 py-3 whitespace-nowrap text-sm">
+                <td className="whitespace-nowrap">
                   {onCompanyClick ? (
                     <button
                       onClick={() => onCompanyClick(contract.company.id)}
-                      className="text-blue-600 hover:text-blue-800 hover:underline"
+                      className="text-primary-600 hover:text-primary-700 hover:underline font-medium"
                     >
                       {contract.company.name}
                     </button>
                   ) : (
-                    <span className="text-gray-900">{contract.company.name}</span>
+                    <span>{contract.company.name}</span>
                   )}
                 </td>
               )}
-              <td className="px-4 py-3 text-sm text-gray-900">
+              <td>
                 <div className="line-clamp-2" title={contract.title}>
                   {contract.title}
                 </div>
               </td>
-              <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
+              <td className="whitespace-nowrap text-slate-500">
                 {contract.bid_type.name}
               </td>
-              <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900 text-right font-medium">
+              <td className="whitespace-nowrap text-center">
+                {contract.is_revenue ? (
+                  <span className="badge bg-purple-50 text-purple-700">
+                    支払
+                  </span>
+                ) : (
+                  <span className="badge badge-success">
+                    受注
+                  </span>
+                )}
+              </td>
+              <td className={`whitespace-nowrap text-right font-semibold tabular-nums ${
+                contract.is_revenue ? "text-purple-600" : "text-success-600"
+              }`}>
                 {formatAmount(contract.amount)}
               </td>
             </tr>

@@ -63,6 +63,11 @@ class BidType(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     code = models.CharField("入札方式コード", max_length=10, unique=True)
     name = models.CharField("入札方式名", max_length=100)
+    is_revenue = models.BooleanField(
+        "国の収入フラグ",
+        default=False,
+        help_text="True: 国の収入（最高価格入札など）、False: 国の支出（通常の入札）",
+    )
 
     class Meta:
         db_table = "bid_types"
@@ -101,12 +106,20 @@ class Contract(models.Model):
     expected_price = models.BigIntegerField("予定価格", blank=True, null=True)
     contract_date = models.DateField("落札決定日")
     fiscal_year = models.SmallIntegerField("年度")
+    is_revenue = models.BooleanField(
+        "国の収入フラグ",
+        default=False,
+        help_text="True: 国の収入（最高価格入札など）、False: 国の支出（通常の入札）",
+    )
     created_at = models.DateTimeField("作成日時", auto_now_add=True)
 
     class Meta:
         db_table = "contracts"
         verbose_name = "契約"
         verbose_name_plural = "契約"
+        indexes = [
+            models.Index(fields=["is_revenue"]),
+        ]
 
     def __str__(self):
         return self.title
@@ -132,6 +145,11 @@ class MinistryCompanySummary(models.Model):
     )
     total_amount = models.BigIntegerField("合計金額")
     contract_count = models.IntegerField("契約件数")
+    is_revenue = models.BooleanField(
+        "国の収入フラグ",
+        default=False,
+        help_text="True: 国の収入（最高価格入札など）、False: 国の支出（通常の入札）",
+    )
     updated_at = models.DateTimeField("更新日時", auto_now=True)
 
     class Meta:
@@ -142,11 +160,12 @@ class MinistryCompanySummary(models.Model):
             models.Index(fields=["fiscal_year", "month", "ministry"]),
             models.Index(fields=["fiscal_year", "month", "company"]),
             models.Index(fields=["fiscal_year", "month", "-total_amount"]),
+            models.Index(fields=["is_revenue"]),
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=["fiscal_year", "month", "ministry", "company"],
-                name="unique_fiscal_month_ministry_company",
+                fields=["fiscal_year", "month", "ministry", "company", "is_revenue"],
+                name="unique_fiscal_month_ministry_company_revenue",
             )
         ]
 

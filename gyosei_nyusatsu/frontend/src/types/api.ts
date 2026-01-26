@@ -24,8 +24,15 @@ export interface Company {
 }
 
 export interface CompanyDetail extends Company {
+  // 全契約
   total_contracts: number;
   total_amount: number;
+  // 売上（国の支出 = 企業の収入）
+  revenue_contracts: number;
+  revenue_amount: number;
+  // 支出（国の収入 = 企業の支出、最高価格入札など）
+  expense_contracts: number;
+  expense_amount: number;
 }
 
 // ========== Contract ==========
@@ -57,6 +64,7 @@ export interface Contract {
   expected_price: number | null;
   contract_date: string;
   fiscal_year: number;
+  is_revenue: boolean; // true: 国の収入（企業の支払い）
 }
 
 // ========== Sankey ==========
@@ -159,7 +167,7 @@ export interface CompanyRanking {
 export interface CompanySankeyData {
   company_id: string;
   company_name: string;
-  year: number;
+  year: number | null;
   month: number | null;
   nodes: SankeyNode[];
   links: SankeyLink[];
@@ -304,4 +312,26 @@ export interface CompanyListResponse {
   page_size: number;
   total_pages: number;
   results: CompanyListItem[];
+}
+
+// ========== Ministry List ==========
+
+export interface MinistryListItem {
+  rank: number;
+  ministry_id: string;
+  ministry_name: string;
+  ministry_code: string;
+  parent_ministry_name: string | null;
+  total_amount: number;
+  contract_count: number;
+}
+
+export interface MinistryListResponse {
+  year: number | null;
+  sort_by: string;
+  count: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+  results: MinistryListItem[];
 }
